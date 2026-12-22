@@ -37,9 +37,18 @@ echo ">> 3/4  Driver NVIDIA sans casser pve-firmware (paquet factice GSP)"
 apt-get install -y --no-install-recommends equivs
 if ! dpkg -L pve-firmware 2>/dev/null | grep -qi 'nvidia.*gsp'; then
   echo "   extraction du firmware GSP depuis le paquet Debian (sans l'installer)"
+  rm -f firmware-nvidia-gsp_*.deb
   apt-get download firmware-nvidia-gsp
+  rm -rf /tmp/gspfw && mkdir -p /tmp/gspfw
   dpkg -x firmware-nvidia-gsp_*.deb /tmp/gspfw
-  cp -a /tmp/gspfw/lib/firmware/. /lib/firmware/
+  mkdir -p /lib/firmware
+  if [ -d /tmp/gspfw/usr/lib/firmware ]; then
+    cp -a /tmp/gspfw/usr/lib/firmware/. /lib/firmware/
+  elif [ -d /tmp/gspfw/lib/firmware ]; then
+    cp -a /tmp/gspfw/lib/firmware/. /lib/firmware/
+  else
+    echo "!! firmware GSP introuvable dans le paquet"; exit 1
+  fi
   rm -rf /tmp/gspfw firmware-nvidia-gsp_*.deb
 fi
 cat > /tmp/gsp-dummy.ctl <<'EOF'
