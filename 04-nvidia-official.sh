@@ -11,17 +11,14 @@ set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || { echo "!! À lancer en root sur le nœud Proxmox"; exit 1; }
 
-echo ">> 1/5  Retrait du driver Debian (qui ne compile pas sur ce kernel)"
+echo ">> 1/5  Retrait COMPLET du driver Debian (y compris alternatives GLX)"
 dkms remove nvidia-current/550.163.01 --all 2>/dev/null || true
-DEBIAN_FRONTEND=noninteractive apt-get purge -y \
-  nvidia-driver nvidia-driver-bin nvidia-driver-libs nvidia-kernel-dkms \
-  nvidia-kernel-common nvidia-kernel-support nvidia-alternative \
-  nvidia-legacy-check nvidia-smi nvidia-settings nvidia-modprobe \
-  nvidia-vdpau-driver nvidia-vulkan-common nvidia-vulkan-icd \
-  nvidia-egl-common nvidia-egl-icd xserver-xorg-video-nvidia \
-  libnvcuvid1 libnvidia-encode1 libcuda1 2>/dev/null || true
+DEBS=$(dpkg -l | awk '/^ii/ && tolower($2) ~ /nvidia/ {print $2}')
+[ -n "$DEBS" ] && DEBIAN_FRONTEND=noninteractive apt-get purge -y $DEBS || true
+DEBIAN_FRONTEND=noninteractive apt-get purge -y libcuda1 libnvcuvid1 2>/dev/null || true
 DEBIAN_FRONTEND=noninteractive apt-get autoremove -y 2>/dev/null || true
-rm -rf /var/lib/dkms/nvidia-current
+rm -rf /var/lib/dkms/nvidia-current /usr/lib/nvidia /usr/lib/x86_64-linux-gnu/nvidia
+echo "   Paquets NVIDIA restants : $(dpkg -l | awk '/^ii/ && tolower($2) ~ /nvidia/' | wc -l)"
 
 echo ">> 2/5  Recherche du dernier driver NVIDIA officiel"
 FILE=""
