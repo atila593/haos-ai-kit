@@ -13,7 +13,12 @@ source config.env
 CODENAME=$(. /etc/os-release; echo "${VERSION_CODENAME:?}")
 echo ">> Debian $CODENAME détecté"
 
-echo ">> 1/4  Ajout des dépôts (pve-no-subscription + non-free pour NVIDIA)"
+echo ">> 1/4  Désactivation du dépôt enterprise (sans abonnement) + ajout no-subscription et non-free"
+rm -f /etc/apt/sources.list.d/pve-enterprise.list \
+      /etc/apt/sources.list.d/pve-enterprise.sources \
+      /etc/apt/sources.list.d/ceph-enterprise.list \
+      /etc/apt/sources.list.d/ceph-enterprise.sources \
+      /etc/apt/sources.list.d/pve-no-subscription.list
 echo "deb http://download.proxmox.com/debian/pve ${CODENAME} pve-no-subscription" \
   > /etc/apt/sources.list.d/pve-no-subscription.list
 cat > /etc/apt/sources.list.d/nonfree.list <<EOF
