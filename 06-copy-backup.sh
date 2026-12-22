@@ -26,6 +26,7 @@ echo ">> 0/6  Nettoyage des loop devices résiduels"
 for L in $(losetup -j "${DISK}" | cut -d: -f1); do losetup -d "$L"; done
 umount /mnt/haos-data 2>/dev/null || true
 command -v parted >/dev/null || apt-get install -y parted >/dev/null
+command -v sgdisk >/dev/null || apt-get install -y gdisk >/dev/null
 
 echo ">> 2/6  Agrandissement du disque VM (+40 Go)"
 qm resize 100 sata0 +40G
@@ -40,6 +41,7 @@ echo "   Partition data : ${PDATA}"
 
 echo ">> 4/6  Agrandissement de la partition + filesystem"
 PNUM=$(lsblk -plno NAME "${PDATA}" | grep -oP '\d+$')
+sgdisk -e "${LO}" >/dev/null
 parted -s "${LO}" resizepart "${PNUM}" 100%
 e2fsck -fy "${PDATA}"
 resize2fs "${PDATA}"
