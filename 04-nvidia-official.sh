@@ -24,20 +24,21 @@ DEBIAN_FRONTEND=noninteractive apt-get autoremove -y 2>/dev/null || true
 rm -rf /var/lib/dkms/nvidia-current
 
 echo ">> 2/5  Recherche du dernier driver NVIDIA officiel"
-LATEST=""
-for DIR in "https://download.nvidia.com/XFree86/Linux-x86_64" \
-           "https://us.download.nvidia.com/XFree86/Linux-x86_64"; do
-  LATEST=$(curl -fsSL "${DIR}/" 2>/dev/null \
-    | grep -oP 'NVIDIA-Linux-x86_64-\K[0-9]+\.[0-9]+(\.[0-9]+)?' \
-    | sort -uV | tail -1) || true
-  [ -n "$LATEST" ] && break
+FILE=""
+for LATEST in 580.82.07 580.65.06 575.64.03 570.153.02; do
+  CAND="NVIDIA-Linux-x86_64-${LATEST}.run"
+  CODE=$(curl -sSL -A "Mozilla/5.0" -o /dev/null -w "%{http_code}" \
+    "https://download.nvidia.com/XFree86/Linux-x86_64/${LATEST}/${CAND}" 2>/dev/null) || true
+  if [ "$CODE" = "200" ]; then
+    FILE="$CAND"
+    echo "   Driver disponible : ${LATEST}"
+    break
+  fi
 done
-[ -n "$LATEST" ] || { echo "!! Impossible de lister les versions sur download.nvidia.com"; exit 1; }
-FILE="NVIDIA-Linux-x86_64-${LATEST}.run"
-echo "   Driver : ${LATEST}"
+[ -n "$FILE" ] || { echo "!! Aucun driver NVIDIA joignable sur download.nvidia.com"; exit 1; }
 
 echo ">> 3/5  Téléchargement (~300 Mo, 1-3 min)"
-curl -fL "https://download.nvidia.com/XFree86/Linux-x86_64/${LATEST}/${FILE}" -o "/tmp/${FILE}"
+curl -fL -A "Mozilla/5.0" "https://download.nvidia.com/XFree86/Linux-x86_64/${FILE#NVIDIA-Linux-x86_64-}/${FILE}" -o "/tmp/${FILE}"
 
 echo ">> 4/5  Installation silencieuse + DKMS (3-6 min de compilation)"
 sh "/tmp/${FILE}" --silent --dkms --no-questions --disable-nouveau
