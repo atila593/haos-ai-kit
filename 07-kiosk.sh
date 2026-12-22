@@ -20,10 +20,17 @@ echo "   OK : $DRIVER"
 echo ">> 2/4  Téléchargement de l'ISO Debian 12 netinst"
 mkdir -p /var/lib/vz/template/iso
 cd /var/lib/vz/template/iso
-ISO=$(curl -s https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/ | grep -oP 'debian-1[12][\d.]*-amd64-netinst\.iso' | sort -u | tail -1)
-[ -n "$ISO" ] || { echo "!! Impossible de trouver l'ISO sur cdimage.debian.org"; exit 1; }
+ISO=""
+BASE=""
+for SRC in "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/" "https://mirrors.edge.kernel.org/debian-cd/current/amd64/iso-cd/"; do
+  PAGE=$(curl -fsSL "$SRC" 2>/dev/null || true)
+  ISO=$(printf '%s' "$PAGE" | grep -oP 'debian-1[12][0-9.]*-amd64-netinst\.iso' | sort -u | tail -1 || true)
+  if [ -n "$ISO" ]; then BASE="$SRC"; echo "   Trouvé : $ISO (sur $SRC)"; break; fi
+  echo "   Rien sur $SRC, essai du miroir suivant..."
+done
+[ -n "$ISO" ] || { echo "!! ISO introuvable — téléchargez manuellement debian-12-*-amd64-netinst.iso dans /var/lib/vz/template/iso/ puis relancez"; exit 1; }
 if [ ! -f "$ISO" ]; then
-  wget -q --show-progress "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/${ISO}"
+  wget -q --show-progress "${BASE}${ISO}"
 fi
 echo "   ISO : $ISO"
 
