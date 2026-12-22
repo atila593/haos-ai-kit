@@ -18,12 +18,14 @@ rm -f /etc/apt/sources.list.d/pve-enterprise.list \
       /etc/apt/sources.list.d/pve-enterprise.sources \
       /etc/apt/sources.list.d/ceph-enterprise.list \
       /etc/apt/sources.list.d/ceph-enterprise.sources \
+      /etc/apt/sources.list.d/ceph.list \
+      /etc/apt/sources.list.d/ceph.sources \
       /etc/apt/sources.list.d/pve-no-subscription.list
 echo "deb http://download.proxmox.com/debian/pve ${CODENAME} pve-no-subscription" \
   > /etc/apt/sources.list.d/pve-no-subscription.list
 cat > /etc/apt/sources.list.d/nonfree.list <<EOF
-deb http://deb.debian.org/debian ${CODENAME} main contrib non-free non-free-firmware
-deb http://security.debian.org/debian-security ${CODENAME}-security main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian ${CODENAME} non-free
+deb http://security.debian.org/debian-security ${CODENAME}-security non-free
 EOF
 apt-get update
 
