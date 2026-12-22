@@ -141,8 +141,13 @@ apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y nvidia-conta
 nvidia-ctk runtime configure --runtime=docker
 systemctl restart docker'
 
-echo ">> C/3  Test GPU dans le LXC"
-pct exec "${AI_LXC_ID}" -- nvidia-smi
+echo ">> C/3  Test GPU via Docker dans le LXC"
+pct exec "${AI_LXC_ID}" -- docker run --rm --gpus all ubuntu:24.04 nvidia-smi || {
+  echo "!! GPU non visible dans Docker. Diagnostic :"
+  echo "   pct exec ${AI_LXC_ID} -- ls -l /dev/nvidia*"
+  echo "   pct exec ${AI_LXC_ID} -- cat /etc/docker/daemon.json"
+  exit 1
+}
 
 # ------------------------------------------------------------
 # D. Stack Frigate + Ollama
