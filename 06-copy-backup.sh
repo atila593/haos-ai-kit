@@ -22,6 +22,11 @@ if qm status 100 | grep -q running; then
   sleep 10
 fi
 
+echo ">> 0/6  Nettoyage des loop devices résiduels"
+for L in $(losetup -j "${DISK}" | cut -d: -f1); do losetup -d "$L"; done
+umount /mnt/haos-data 2>/dev/null || true
+command -v parted >/dev/null || apt-get install -y parted >/dev/null
+
 echo ">> 2/6  Agrandissement du disque VM (+40 Go)"
 qm resize 100 sata0 +40G
 
@@ -29,12 +34,12 @@ echo ">> 3/6  Montage hors-ligne de la partition data HAOS"
 LO=$(losetup -f --show -P "${DISK}")
 sleep 1
 lsblk -o NAME,SIZE,PARTLABEL "${LO}"
-PDATA=$(lsblk -no NAME,PARTLABEL "${LO}" | grep -i 'hassos-data' | awk '{print "/dev/"$1}' | head -1)
+PDATA=$(lsblk -plno NAME,PARTLABEL "${LO}" | grep -i 'hassos-data' | awk '{print $1}' | head -1)
 [ -n "$PDATA" ] || { echo "!! Partition hassos-data introuvable — collez-moi le lsblk ci-dessus"; losetup -d "${LO}"; exit 1; }
 echo "   Partition data : ${PDATA}"
 
 echo ">> 4/6  Agrandissement de la partition + filesystem"
-PNUM=$(echo "${PDATA}" | grep -oP '\d+$')
+PNUM=$(lsblk -plno NAME "${PDATA}" | grep -oP '\d+$')
 parted -s "${LO}" resizepart "${PNUM}" 100%
 e2fsck -fy "${PDATA}"
 resize2fs "${PDATA}"
