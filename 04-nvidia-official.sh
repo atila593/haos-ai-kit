@@ -38,7 +38,22 @@ done
 [ -n "$FILE" ] || { echo "!! Aucun driver NVIDIA joignable sur download.nvidia.com"; exit 1; }
 
 echo ">> 3/5  Téléchargement (~300 Mo, 1-3 min)"
-curl -fL -A "Mozilla/5.0" "https://download.nvidia.com/XFree86/Linux-x86_64/${FILE#NVIDIA-Linux-x86_64-}/${FILE}" -o "/tmp/${FILE}"
+LATEST="${FILE#NVIDIA-Linux-x86_64-}"
+LATEST="${LATEST%.run}"
+DOWNLOADED=0
+for HOST in download.nvidia.com us.download.nvidia.com; do
+  DIRURL="https://${HOST}/XFree86/Linux-x86_64/${LATEST}/"
+  REALNAME=$(curl -fsSL -A "Mozilla/5.0" "${DIRURL}" 2>/dev/null \
+    | grep -oP "NVIDIA-Linux-x86_64-[0-9]+\.[0-9]+(\.[0-9]+)?\.run" | head -1)
+  [ -n "$REALNAME" ] || { echo "   (listing indisponible sur ${HOST}, essai direct)"; REALNAME="$FILE"; }
+  echo "   Téléchargement de ${REALNAME} via ${HOST}"
+  if curl -fL -A "Mozilla/5.0" "${DIRURL}${REALNAME}" -o "/tmp/${REALNAME}"; then
+    FILE="$REALNAME"
+    DOWNLOADED=1
+    break
+  fi
+done
+[ "$DOWNLOADED" = "1" ] || { echo "!! Échec du téléchargement sur les deux miroirs"; exit 1; }
 
 echo ">> 4/5  Installation silencieuse + DKMS (3-6 min de compilation)"
 sh "/tmp/${FILE}" --silent --dkms --no-questions --disable-nouveau
