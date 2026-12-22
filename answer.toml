@@ -11,7 +11,7 @@ country = "fr"
 fqdn = "pve.jarvis.home"
 mailto = "olivier@exemple.fr"
 timezone = "Europe/Paris"
-root_password = "CHANGE_ME_MOT_DE_PASSE_FORT"
+root_password = "olivier"
 root_ssh_keys = []
 
 [network]
