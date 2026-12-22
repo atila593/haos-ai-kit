@@ -43,7 +43,7 @@ echo ">> 4/6  Agrandissement de la partition + filesystem"
 PNUM=$(lsblk -plno NAME "${PDATA}" | grep -oP '\d+$')
 sgdisk -e "${LO}" >/dev/null
 parted -s "${LO}" resizepart "${PNUM}" 100%
-e2fsck -fy "${PDATA}"
+e2fsck -fy "${PDATA}" || true
 resize2fs "${PDATA}"
 
 echo ">> 5/6  Copie de la sauvegarde (30,4 Go via scp — ~5 min à 100 Mo/s, mot de passe SSH du Dell demandé)"
