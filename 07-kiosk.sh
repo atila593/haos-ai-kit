@@ -46,7 +46,7 @@ qm create 102 \
   --agent enabled=1 \
   --onboot 1 \
   --boot order='scsi0;ide2'
-qm set 102 --ide2 local-lvm:iso/${ISO},media=cdrom
+qm set 102 --ide2 local:iso/${ISO},media=cdrom
 qm set 102 --boot order='ide2;scsi0'
 
 echo ">> 4/4  Démarrage de la VM"
