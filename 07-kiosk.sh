@@ -46,7 +46,6 @@ qm create 102 \
   --agent enabled=1 \
   --onboot 1 \
   --boot order='scsi0;ide2'
-qm importdisk 102 "/var/lib/vz/template/iso/${ISO}" local-lvm >/dev/null 2>&1 || true
 qm set 102 --ide2 local-lvm:iso/${ISO},media=cdrom
 qm set 102 --boot order='ide2;scsi0'
 
