@@ -141,6 +141,21 @@ apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y nvidia-conta
 nvidia-ctk runtime configure --runtime=docker
 systemctl restart docker'
 
+echo ">> C/2b  Bibliothèques du driver NVIDIA dans le LXC (userspace 580.82.07)"
+cat > /tmp/lxc-nvidia-libs.sh <<'EOS'
+set -e
+if command -v nvidia-smi >/dev/null 2>&1; then echo "   déjà présentes"; exit 0; fi
+apt-get install -y -qq ca-certificates curl >/dev/null
+cd /tmp
+curl -fsSL -A "Mozilla/5.0" -o nvidia.run \
+  "https://download.nvidia.com/XFree86/Linux-x86_64/580.82.07/NVIDIA-Linux-x86_64-580.82.07.run"
+sh nvidia.run --silent --no-kernel-module --no-questions --ui=none --no-x-check --no-nouveau-check
+rm -f nvidia.run
+nvidia-smi | head -12
+EOS
+pct push "${AI_LXC_ID}" /tmp/lxc-nvidia-libs.sh /tmp/lxc-nvidia-libs.sh
+pct exec "${AI_LXC_ID}" -- bash /tmp/lxc-nvidia-libs.sh
+
 echo ">> C/3  Test GPU via Docker dans le LXC"
 pct exec "${AI_LXC_ID}" -- docker run --rm --gpus all ubuntu:24.04 nvidia-smi || {
   echo "!! GPU non visible dans Docker. Diagnostic :"
