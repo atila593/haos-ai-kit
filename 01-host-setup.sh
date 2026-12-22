@@ -33,9 +33,28 @@ echo ">> 2/4  Installation des outils, git et en-têtes kernel"
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
   git curl ca-certificates pve-headers dkms build-essential
 
-echo ">> 3/4  Installation du driver NVIDIA (RTX 4070) via DKMS"
-DEBIAN_FRONTEND=noninteractive apt-get install -y \
-  nvidia-driver nvidia-smi firmware-misc-nonfree
+echo ">> 3/4  Driver NVIDIA sans casser pve-firmware (paquet factice GSP)"
+apt-get install -y --no-install-recommends equivs
+if ! dpkg -L pve-firmware 2>/dev/null | grep -qi 'nvidia.*gsp'; then
+  echo "   extraction du firmware GSP depuis le paquet Debian (sans l'installer)"
+  apt-get download firmware-nvidia-gsp
+  dpkg -x firmware-nvidia-gsp_*.deb /tmp/gspfw
+  cp -a /tmp/gspfw/lib/firmware/. /lib/firmware/
+  rm -rf /tmp/gspfw firmware-nvidia-gsp_*.deb
+fi
+cat > /tmp/gsp-dummy.ctl <<'EOF'
+Section: kernel
+Priority: optional
+Package: firmware-nvidia-gsp
+Version: 1
+Description: dummy (contenu reel fourni par pve-firmware / extraction manuelle)
+EOF
+equivs-build /tmp/gsp-dummy.ctl >/dev/null
+dpkg -i firmware-nvidia-gsp_1_all.deb
+rm -f firmware-nvidia-gsp_1_all.deb /tmp/gsp-dummy.ctl
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+  nvidia-driver nvidia-smi nvidia-modprobe nvidia-persistenced
+depmod -a
 
 echo ">> 4/4  Chargement du module + test"
 modprobe nvidia 2>/dev/null || {
