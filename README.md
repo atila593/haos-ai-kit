@@ -97,12 +97,17 @@ Attendu : `nvidia-smi` OK sur l'hôte **et** dans le LXC, VM HAOS running, Ollam
 
 ---
 
-## Étape 6 — Migrer Home Assistant
+## Étape 6 — Migrer Home Assistant (en gardant l'IP 192.168.1.143)
 
 1. Sur l'**OptiPlex actuel** : *Réglages → Système → Sauvegardes* → **Sauvegarde complète** → téléchargez le fichier.
 2. Ouvrez `http://<IP_HAOS>:8123` sur le nouveau PC → *Onboarding → Restaurer une sauvegarde* → uploadez le fichier.
 3. Votre config JARVIS (`/config/jarvis/config.json`) suit avec le backup.
-4. Une fois validé : coupez l'OptiPlex (il redevient plan B).
+4. **Garder l'IP 192.168.1.143** : la nouvelle VM a une nouvelle adresse MAC, une réservation Bbox existante ne suit donc pas. Après le premier boot de la VM, sur la **console HAOS** (via l'interface Proxmox → console VM, login `root` sans mot de passe) :
+   ```
+   ha network update eth0 --ipv4-address 192.168.1.143/24 --ipv4-gateway 192.168.1.254 --ipv4-dns 192.168.1.254
+   ```
+   (Alternative : réservation DHCP dans la Bbox sur la nouvelle MAC de la VM.)
+5. Une fois validé : coupez l'OptiPlex (il redevient plan B).
 
 ---
 
