@@ -20,6 +20,19 @@ DEBIAN_FRONTEND=noninteractive apt-get autoremove -y 2>/dev/null || true
 rm -rf /var/lib/dkms/nvidia-current /usr/lib/nvidia /usr/lib/x86_64-linux-gnu/nvidia
 echo "   Paquets NVIDIA restants : $(dpkg -l | awk '/^ii/ && tolower($2) ~ /nvidia/' | wc -l)"
 
+echo ">> 1b/5  Blacklist de nouveau (driver générique NVIDIA de Linux)"
+cat > /etc/modprobe.d/blacklist-nouveau.conf <<'EOF'
+blacklist nouveau
+options nouveau modeset=0
+EOF
+update-initramfs -u >/dev/null 2>&1
+rmmod nouveau 2>/dev/null || true
+if lsmod | grep -q '^nouveau'; then
+  echo "!! nouveau encore chargé en mémoire."
+  echo "   -> Lancez : reboot   puis relancez : bash 04-nvidia-official.sh"
+  exit 0
+fi
+
 echo ">> 2/5  Recherche du dernier driver NVIDIA officiel"
 FILE=""
 for LATEST in 580.82.07 580.65.06 575.64.03 570.153.02; do
