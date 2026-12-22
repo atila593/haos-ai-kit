@@ -25,8 +25,20 @@ TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
   https://github.com/home-assistant/operating-system/releases/latest 2>/dev/null \
   | grep -oP 'tag/\K[0-9]+\.[0-9]+') || true
 if [ -n "$TAG" ]; then
-  HAOS_URL="https://github.com/home-assistant/operating-system/releases/download/${TAG}/haos_ova-${TAG}.qcow2.xz"
   echo "   Version HAOS : ${TAG}"
+  echo "   Lecture des fichiers réels de la release..."
+  ASSET=$(curl -fsSL -A "Mozilla/5.0" \
+    "https://github.com/home-assistant/operating-system/releases/expanded_assets/${TAG}" 2>/dev/null \
+    | grep -oP 'href="[^"]*releases/download/[^"]*"' | sed 's/^href="//; s/"$//' \
+    | grep 'qcow2' | grep -E 'ova|x86_64' | grep -v 'aarch64' | head -1) || true
+  if [ -n "$ASSET" ]; then
+    case "$ASSET" in
+      https://*) HAOS_URL="$ASSET" ;;
+      *)         HAOS_URL="https://github.com${ASSET}" ;;
+    esac
+  else
+    HAOS_URL="https://github.com/home-assistant/operating-system/releases/download/${TAG}/haos_ova-${TAG}.qcow2.xz"
+  fi
 fi
 if [ -z "$HAOS_URL" ]; then
   echo "   (redirection indisponible, essai API GitHub)"
