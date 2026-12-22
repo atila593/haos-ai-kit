@@ -138,6 +138,8 @@ Ensuite donnez-moi l'accès et je prends la main pour le dépannage et les régl
 | Symptôme | Où regarder |
 |---|---|
 | `nvidia-smi` absent sur l'hôte | `dkms status`, rebootez, relancez `01` |
+| Driver Debian refuse de compiler (kernel récent, erreurs `map_resource` / `VMA_LOCK_OFFSET`) | `bash 04-nvidia-official.sh` — driver officiel NVIDIA via `.run` + DKMS |
+| Secure Boot bloque le module | BIOS → Settings → Advanced → Windows OS Configuration → Secure Boot → Disabled |
 | LXC ne démarre pas | `/etc/pve/lxc/101.conf` : lignes GPU, majors `nvidia` |
 | Frigate ne répond pas | `pct exec 101 -- docker logs frigate` |
 | Bloc `detectors` refusé par Frigate | commentez le bloc dans `lxc/frigate/config.yml` (détection CPU en attendant) |
