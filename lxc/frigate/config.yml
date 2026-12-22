@@ -1,0 +1,53 @@
+# ============================================================
+# Frigate — config de départ (RTX 4070 pour la détection,
+# iGPU Vega 8 pour l'encodage vidéo)
+# ============================================================
+mqtt:
+  enabled: false
+
+# Détection sur GPU NVIDIA via ONNX.
+# Si Frigate refuse de démarrer avec ce bloc (selon la version),
+# commentez TOUT le bloc "detectors" : Frigate repassera en détection
+# CPU (le 4750G 8c/16T tient plusieurs caméras) le temps qu'on corrige.
+detectors:
+  gpu0:
+    type: onnx
+    device: 0
+
+# Encodage/décodage matériel via l'iGPU AMD (VAAPI)
+ffmpeg:
+  hwaccel_args: preset-vaapi
+
+# ---- VOS CAMÉRAS : décommentez et adaptez (flux RTSP) ----
+# cameras:
+#   entree:
+#     ffmpeg:
+#       inputs:
+#         - path: rtsp://utilisateur:motdepasse@192.168.1.xxx:554/stream1
+#           roles: [detect, record]
+#     detect:
+#       enabled: true
+#       width: 1280
+#       height: 720
+#       fps: 5
+#   jardin:
+#     ffmpeg:
+#       inputs:
+#         - path: rtsp://utilisateur:motdepasse@192.168.1.yyy:554/stream1
+#           roles: [detect, record]
+#     detect:
+#       enabled: true
+#       width: 1280
+#       height: 720
+#       fps: 5
+
+record:
+  enabled: true
+  retain:
+    days: 7
+    mode: motion
+
+snapshots:
+  enabled: true
+  retain:
+    default: 7

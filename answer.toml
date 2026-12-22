@@ -1,0 +1,25 @@
+# ============================================================
+# Réponse d'installation automatique Proxmox VE (8.1+)
+# Utilisée par make-autoinstall-iso.sh
+# !! À ÉDITER : root_password, mailto, et vérifiez cidr/gateway
+#    et disk_list (nom exact du disque NVMe : voir `lsblk` —
+#    souvent nvme0n1).
+# ============================================================
+[global]
+keyboard = "fr"
+country = "fr"
+fqdn = "pve.jarvis.home"
+mailto = "olivier@exemple.fr"
+timezone = "Europe/Paris"
+root_password = "CHANGE_ME_MOT_DE_PASSE_FORT"
+root_ssh_keys = []
+
+[network]
+source = "from-answer"
+cidr = "192.168.1.50/24"
+gateway = "192.168.1.1"
+dns = "192.168.1.1"
+
+[disk-setup]
+filesystem = "ext4"
+disk_list = ["nvme0n1"]
