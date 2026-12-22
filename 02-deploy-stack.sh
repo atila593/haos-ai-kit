@@ -24,22 +24,28 @@ HAOS_URL=""
 TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
   https://github.com/home-assistant/operating-system/releases/latest 2>/dev/null \
   | grep -oP 'tag/\K[0-9]+\.[0-9]+') || true
-if [ -n "$TAG" ]; then
-  echo "   Version HAOS : ${TAG}"
-  echo "   Lecture des fichiers réels de la release..."
-  ASSET=$(curl -fsSL -A "Mozilla/5.0" \
-    "https://github.com/home-assistant/operating-system/releases/expanded_assets/${TAG}" 2>/dev/null \
+UA="Mozilla/5.0"
+BASE_OS="https://github.com/home-assistant/operating-system"
+
+echo ">> A/1  Recherche de la dernière image HAOS x86_64 disponible"
+TAGS=$(curl -fsSL -A "$UA" "${BASE_OS}/releases" 2>/dev/null \
+  | grep -oP 'releases/tag/\K[0-9]+\.[0-9]+' | sort -urV | head -8) || true
+[ -n "$TAGS" ] && TAGS="$TAGS 18.5 16.2"
+HAOS_URL=""
+TAG=""
+for T in $TAGS; do
+  A=$(curl -fsSL -A "$UA" "${BASE_OS}/releases/expanded_assets/${T}" 2>/dev/null \
     | grep -oP 'href="[^"]*releases/download/[^"]*"' | sed 's/^href="//; s/"$//' \
     | grep 'qcow2' | grep -E 'ova|x86_64' | grep -v 'aarch64' | head -1) || true
-  if [ -n "$ASSET" ]; then
-    case "$ASSET" in
-      https://*) HAOS_URL="$ASSET" ;;
-      *)         HAOS_URL="https://github.com${ASSET}" ;;
+  if [ -n "$A" ]; then
+    case "$A" in
+      https://*) HAOS_URL="$A" ;;
+      *)         HAOS_URL="https://github.com${A}" ;;
     esac
-  else
-    HAOS_URL="https://github.com/home-assistant/operating-system/releases/download/${TAG}/haos_ova-${TAG}.qcow2.xz"
+    TAG="$T"
+    break
   fi
-fi
+done
 if [ -z "$HAOS_URL" ]; then
   echo "   (redirection indisponible, essai API GitHub)"
   HAOS_URL=$(curl -fsSL https://api.github.com/repos/home-assistant/operating-system/releases/latest 2>/dev/null \
@@ -50,8 +56,7 @@ fi
   echo "   Vérifiez : curl -sSI https://github.com/home-assistant/operating-system/releases/latest"
   exit 1
 }
-echo "   ${HAOS_URL}"
-echo "   ${HAOS_URL}"
+echo "   Version : ${TAG}   URL : ${HAOS_URL}"
 curl -fL "${HAOS_URL}" -o /tmp/haos.qcow2.xz
 unxz -f /tmp/haos.qcow2.xz
 
