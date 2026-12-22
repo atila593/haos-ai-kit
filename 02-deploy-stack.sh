@@ -20,9 +20,25 @@ nvidia-smi >/dev/null 2>&1 || { echo "!! nvidia-smi ne fonctionne pas : lancez/t
 # A. VM HAOS
 # ------------------------------------------------------------
 echo ">> A/1  Téléchargement de la dernière image HAOS"
-HAOS_URL=$(curl -fsSL https://api.github.com/repos/home-assistant/operating-system/releases/latest \
-  | grep -oP '"browser_download_url":\s*"\K[^"]*haos_ova-[0-9.]+\.qcow2\.xz(?=")' | head -1)
-[ -n "$HAOS_URL" ] || { echo "!! Impossible de trouver l'URL HAOS (GitHub API). On déboguera."; exit 1; }
+HAOS_URL=""
+TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+  https://github.com/home-assistant/operating-system/releases/latest 2>/dev/null \
+  | grep -oP 'tag/\K[0-9]+\.[0-9]+') || true
+if [ -n "$TAG" ]; then
+  HAOS_URL="https://github.com/home-assistant/operating-system/releases/download/${TAG}/haos_ova-${TAG}.qcow2.xz"
+  echo "   Version HAOS : ${TAG}"
+fi
+if [ -z "$HAOS_URL" ]; then
+  echo "   (redirection indisponible, essai API GitHub)"
+  HAOS_URL=$(curl -fsSL https://api.github.com/repos/home-assistant/operating-system/releases/latest 2>/dev/null \
+    | grep -oP '"browser_download_url":\s*"\K[^"]*haos_ova-[0-9.]+\.qcow2\.xz' | head -1) || true
+fi
+[ -n "$HAOS_URL" ] || {
+  echo "!! Impossible de trouver l'URL HAOS (GitHub injoignable ou rate-limit)."
+  echo "   Vérifiez : curl -sSI https://github.com/home-assistant/operating-system/releases/latest"
+  exit 1
+}
+echo "   ${HAOS_URL}"
 echo "   ${HAOS_URL}"
 curl -fL "${HAOS_URL}" -o /tmp/haos.qcow2.xz
 unxz -f /tmp/haos.qcow2.xz
